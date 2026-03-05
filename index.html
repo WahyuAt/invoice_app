@@ -1,0 +1,368 @@
+import React, { useState, useEffect } from 'react';
+import { Printer, Plus, Trash2, MapPin, Phone, CreditCard, FileText } from 'lucide-react';
+
+const App = () => {
+  const [invoiceData, setInvoiceData] = useState({
+    invoiceNumber: `INV-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}${String(new Date().getDate()).padStart(2, '0')}-001`,
+    date: new Date().toISOString().split('T')[0],
+    clientName: '',
+    clientAddress: '',
+    items: [{ id: 1, description: '', quantity: 1, price: 0 }],
+    notes: 'Terima kasih telah mempercayakan proyek desain Anda kepada Wahyugraphy Studio.',
+    bankInfo: 'Bank BSI : 7068327541 a/n Wahyudi A Tarumadoya'
+  });
+
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    const newTotal = invoiceData.items.reduce((acc, item) => acc + (item.quantity * item.price), 0);
+    setTotal(newTotal);
+  }, [invoiceData.items]);
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setInvoiceData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleItemChange = (id, field, value) => {
+    const newItems = invoiceData.items.map(item => {
+      if (item.id === id) {
+        return { ...item, [field]: field === 'description' ? value : Number(value) };
+      }
+      return item;
+    });
+    setInvoiceData(prev => ({ ...prev, items: newItems }));
+  };
+
+  const addItem = () => {
+    const newId = invoiceData.items.length > 0 ? Math.max(...invoiceData.items.map(i => i.id)) + 1 : 1;
+    setInvoiceData(prev => ({
+      ...prev,
+      items: [...prev.items, { id: newId, description: '', quantity: 1, price: 0 }]
+    }));
+  };
+
+  const removeItem = (id) => {
+    if (invoiceData.items.length > 1) {
+      setInvoiceData(prev => ({
+        ...prev,
+        items: prev.items.filter(item => item.id !== id)
+      }));
+    }
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0
+    }).format(amount);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
+      <div className="max-w-4xl mx-auto space-y-8">
+        
+        {/* Panel Input - Tersembunyi saat Cetak */}
+        <div className="bg-white shadow-lg rounded-2xl p-8 print:hidden border border-slate-200">
+          <div className="flex items-center gap-2 mb-6 border-b pb-4">
+            <FileText className="text-blue-600" />
+            <h2 className="text-2xl font-bold text-slate-800">Data Invoice</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-600 mb-1">Nomor Invoice</label>
+                <input 
+                  type="text" 
+                  name="invoiceNumber"
+                  value={invoiceData.invoiceNumber}
+                  onChange={handleInputChange}
+                  className="w-full border border-slate-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input 
+                  type="date" 
+                  name="date"
+                  value={invoiceData.date}
+                  onChange={handleInputChange}
+                  className="w-full border border-slate-300 rounded-lg px-4 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-600 mb-1">Nama Klien</label>
+                <input 
+                  type="text" 
+                  name="clientName"
+                  placeholder="Nama perusahaan atau perorangan"
+                  value={invoiceData.clientName}
+                  onChange={handleInputChange}
+                  className="w-full border border-slate-300 rounded-lg px-4 py-2"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-600 mb-1">Alamat Klien</label>
+                <textarea 
+                  name="clientAddress"
+                  rows="4"
+                  value={invoiceData.clientAddress}
+                  onChange={handleInputChange}
+                  className="w-full border border-slate-300 rounded-lg px-4 py-2"
+                  placeholder="Alamat lengkap tujuan..."
+                ></textarea>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-600 mb-1">Informasi Bank</label>
+                <input 
+                  type="text" 
+                  name="bankInfo"
+                  value={invoiceData.bankInfo}
+                  onChange={handleInputChange}
+                  className="w-full border border-slate-300 rounded-lg px-4 py-2 bg-slate-50"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-10">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold text-slate-700">Item Layanan</h3>
+              <button 
+                onClick={addItem}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition shadow-md"
+              >
+                <Plus size={18} /> Tambah Item
+              </button>
+            </div>
+            
+            <div className="bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
+              <table className="w-full text-left">
+                <thead className="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-3">Deskripsi</th>
+                    <th className="px-4 py-3 w-20 text-center">Jumlah</th>
+                    <th className="px-4 py-3 w-40">Harga (Rp)</th>
+                    <th className="px-4 py-3 w-16 text-center">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoiceData.items.map((item) => (
+                    <tr key={item.id} className="border-b border-slate-200 last:border-0">
+                      <td className="p-3">
+                        <input 
+                          type="text" 
+                          value={item.description}
+                          onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
+                          placeholder="Contoh: Desain Logo Brand"
+                          className="w-full bg-transparent outline-none focus:bg-white px-2 py-1 rounded border border-transparent focus:border-blue-200"
+                        />
+                      </td>
+                      <td className="p-3">
+                        <input 
+                          type="number" 
+                          value={item.quantity}
+                          min="1"
+                          onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-center"
+                        />
+                      </td>
+                      <td className="p-3">
+                        <input 
+                          type="number" 
+                          value={item.price}
+                          onChange={(e) => handleItemChange(item.id, 'price', e.target.value)}
+                          className="w-full bg-white border border-slate-200 rounded px-2 py-1"
+                        />
+                      </td>
+                      <td className="p-3 text-center">
+                        <button 
+                          onClick={() => removeItem(item.id)}
+                          className="text-red-400 hover:text-red-600 transition"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="mt-10 flex justify-end gap-4">
+            <button 
+              onClick={handlePrint}
+              className="flex items-center gap-2 bg-slate-800 hover:bg-black text-white px-8 py-4 rounded-xl font-bold shadow-xl transition-all active:scale-95"
+            >
+              <Printer size={22} /> Cetak / Simpan ke PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Lembar Invoice (A4 Preview) */}
+        <div id="invoice-sheet" className="bg-white shadow-2xl mx-auto p-12 w-full min-h-[1123px] relative flex flex-col print:shadow-none print:m-0 print:p-10 border border-slate-100">
+          
+          {/* Header */}
+          <div className="flex justify-between items-start mb-12 border-b-4 border-red-600 pb-8">
+            <div className="flex gap-6 items-center">
+              {/* Logo Box */}
+              <div className="w-28 h-28 flex items-center justify-center border-2 border-slate-100 bg-white shadow-sm p-1 rounded overflow-hidden">
+                {/* CATATAN: Pastikan file 'DESAIN LOGO WAHYUGRAPHY STUDIO.png' berada dalam folder yang sama 
+                  atau ganti URL di bawah dengan path file Anda.
+                */}
+                <img 
+                  src="DESAIN LOGO WAHYUGRAPHY STUDIO" 
+                  alt="Logo Wahyugraphy Studio" 
+                  className="max-w-full max-h-full object-contain"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.parentNode.innerHTML = '<div class="text-xs text-center font-bold text-red-600 uppercase">Logo Wahyugraphy</div>';
+                  }}
+                />
+              </div>
+              
+              <div>
+                <h1 className="text-3xl font-black text-blue-900 leading-tight uppercase tracking-tighter">Wahyugraphy Studio</h1>
+                <p className="text-red-600 font-bold italic tracking-wider text-sm">Design and Branding Consultant</p>
+                
+                <div className="mt-4 space-y-1">
+                  <div className="flex items-start gap-2 text-[11px] text-gray-600 max-w-sm">
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-red-600" />
+                    <span>Jl. Raya Condet No. 27. Kav 7, RT 10/RW 1, Batu Ampar, Kec. Kramat Jati. Jakarta Timur</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-gray-600">
+                    <Phone size={14} className="shrink-0 text-red-600" />
+                    <span>083198232300 / 0811480109</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="text-right flex flex-col justify-between items-end h-32">
+              <h2 className="text-6xl font-black text-slate-100 uppercase -mt-4 select-none">INVOICE</h2>
+              <div className="bg-slate-50 p-4 border rounded-lg text-right">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Nomor Invoice</p>
+                <p className="font-mono font-bold text-slate-800">{invoiceData.invoiceNumber}</p>
+                <div className="h-2 border-b border-slate-200 my-1"></div>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Tanggal</p>
+                <p className="text-slate-800 font-medium">
+                  {new Date(invoiceData.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Client & Bank Info Row */}
+          <div className="grid grid-cols-2 gap-10 mb-12">
+            <div>
+              <p className="text-xs font-bold text-red-600 uppercase tracking-widest mb-3 border-b border-red-100 pb-1 w-fit">Ditujukan Kepada:</p>
+              <h3 className="text-2xl font-black text-slate-900 mb-1 uppercase tracking-tight">{invoiceData.clientName || '(Nama Klien Belum Diisi)'}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap italic">
+                {invoiceData.clientAddress || 'Alamat tidak tersedia'}
+              </p>
+            </div>
+            <div className="bg-slate-50/50 p-6 border-l-4 border-blue-900 rounded-lg">
+              <div className="flex items-center gap-2 mb-3">
+                <CreditCard className="text-blue-900" size={18} />
+                <p className="text-xs font-bold text-blue-900 uppercase tracking-widest">Informasi Pembayaran:</p>
+              </div>
+              <p className="text-sm font-bold text-slate-800 leading-relaxed bg-white p-3 border border-slate-200 rounded shadow-sm">
+                {invoiceData.bankInfo}
+              </p>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="flex-grow">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-blue-900 text-white border-b-4 border-red-600">
+                  <th className="px-6 py-4 text-left font-black uppercase text-xs tracking-widest rounded-tl-lg">Deskripsi Project</th>
+                  <th className="px-6 py-4 text-center font-black uppercase text-xs tracking-widest w-24">Qty</th>
+                  <th className="px-6 py-4 text-right font-black uppercase text-xs tracking-widest w-40">Harga</th>
+                  <th className="px-6 py-4 text-right font-black uppercase text-xs tracking-widest w-40 rounded-tr-lg">Total</th>
+                </tr>
+              </thead>
+              <tbody className="border-x border-slate-100">
+                {invoiceData.items.map((item, index) => (
+                  <tr key={item.id} className={index % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
+                    <td className="px-6 py-5 text-sm font-bold text-slate-800 border-b border-slate-100">{item.description || '-'}</td>
+                    <td className="px-6 py-5 text-sm text-center border-b border-slate-100">{item.quantity}</td>
+                    <td className="px-6 py-5 text-sm text-right border-b border-slate-100">{formatCurrency(item.price)}</td>
+                    <td className="px-6 py-5 text-sm text-right font-black text-slate-900 border-b border-slate-100">{formatCurrency(item.quantity * item.price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Total Section */}
+            <div className="flex justify-end mt-8">
+              <div className="w-80 space-y-3">
+                <div className="flex justify-between items-center px-4">
+                  <span className="text-sm font-bold text-slate-400 uppercase">Subtotal</span>
+                  <span className="text-sm font-bold text-slate-700">{formatCurrency(total)}</span>
+                </div>
+                <div className="flex justify-between items-center bg-blue-900 p-4 rounded-xl shadow-lg border-b-4 border-red-600">
+                  <span className="text-xs font-black text-white uppercase tracking-widest">Grand Total</span>
+                  <span className="text-2xl font-black text-white">{formatCurrency(total)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Notes & Signature */}
+          <div className="mt-12 grid grid-cols-5 gap-8 border-t pt-8 border-slate-100">
+            <div className="col-span-3">
+              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Syarat & Ketentuan:</h4>
+              <p className="text-xs text-slate-500 italic leading-relaxed pr-10">
+                {invoiceData.notes}
+              </p>
+            </div>
+            <div className="col-span-2 text-center">
+              <p className="text-sm text-slate-700 mb-20 font-bold uppercase tracking-tighter">Authorized Signature</p>
+              <div className="w-48 border-b-2 border-blue-900 mx-auto"></div>
+              <p className="mt-3 font-black text-blue-900 uppercase text-lg">Wahyu A Tarumadoya</p>
+              <p className="text-[10px] text-red-600 font-bold uppercase">Founder of Wahyugraphy Studio</p>
+            </div>
+          </div>
+
+          {/* Bottom Decoration */}
+          <div className="absolute bottom-0 left-0 w-full h-3 bg-blue-900 flex">
+            <div className="w-1/4 h-full bg-red-600"></div>
+          </div>
+        </div>
+
+        {/* CSS Khusus Cetak */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          @media print {
+            body { background-color: white !important; margin: 0 !important; }
+            .min-h-screen { padding: 0 !important; background-color: white !important; }
+            #invoice-sheet { 
+              box-shadow: none !important; 
+              margin: 0 !important; 
+              width: 100% !important; 
+              border: none !important;
+              padding: 40px !important;
+            }
+            .print\\:hidden, button { display: none !important; }
+          }
+          @page {
+            size: A4;
+            margin: 0;
+          }
+        `}} />
+      </div>
+    </div>
+  );
+};
+
